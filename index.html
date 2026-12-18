@@ -1,17 +1,55 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SimpleContract · Tevm quick start</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
 
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tevm Example</title>
-</head>
+  <body>
+    <main id="app">
+      <header>
+        <strong>Tevm</strong>
+        <span>Quick start</span>
+      </header>
+      <h1>SimpleContract</h1>
+      <p>Deploy and update a contract in your browser on a local fork of Optimism.</p>
 
-<body>
-  <div id="app"></div>
-  <script type="module" src="/src/main.ts"></script>
-</body>
+      <section aria-label="Contract overview">
+        <div class="progress">
+          <span id="status" role="status">Initializing memory client…</span>
+          <a href="" id="retry" hidden>Try again</a>
+        </div>
+        <dl class="overview">
+          <div class="wide">
+            <dt>Contract address</dt>
+            <dd id="address">—</dd>
+          </div>
+          <div>
+            <dt>Fork block</dt>
+            <dd id="blocknumber">—</dd>
+          </div>
+          <div>
+            <dt>Nonce</dt>
+            <dd id="nonce">—</dd>
+          </div>
+          <div>
+            <dt>Balance (wei)</dt>
+            <dd id="balance">—</dd>
+          </div>
+        </dl>
+      </section>
 
+      <section id="contractInfo" aria-labelledby="storage-title" hidden>
+        <h2 id="storage-title">Contract storage</h2>
+        <dl id="storage"></dl>
+        <details>
+          <summary>Deployed bytecode</summary>
+          <code id="bytecode">—</code>
+        </details>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>
-

@@ -14,7 +14,7 @@ import { Counter } from "../contracts/Counter.s.sol";
 console.log(Counter);
 console.log("accounts prefunded with 1000 eth", prefundedAccounts);
 
-const app = document.querySelector("#app") as Element;
+const status = document.querySelector("#status")!;
 
 // The memoryclient is an in memory evm devnet that runs in the browser, node.js, and bun
 // It's main api is the viem api
@@ -44,9 +44,9 @@ async function updateAccounts(address: Address) {
 	});
 	if (account.errors) throw account.errors;
 	console.log(account); // console log the account to get familiar with what properties are on it
-	document.querySelector("#address")!.innerHTML = address;
-	document.querySelector("#nonce")!.innerHTML = String(account.nonce);
-	document.querySelector("#balance")!.innerHTML = String(account.balance);
+	document.querySelector("#address")!.textContent = address;
+	document.querySelector("#nonce")!.textContent = String(account.nonce);
+	document.querySelector("#balance")!.textContent = String(account.balance);
 
 	// Update contract account info
 	const contractAccount = await memoryClient.tevmGetAccount({
@@ -56,22 +56,20 @@ async function updateAccounts(address: Address) {
 	});
 	if (contractAccount.errors) throw contractAccount.errors;
 
-	const header = document.querySelector("#contractInfoHeader")!;
-	const info = document.querySelector("#contractInfoRow")!;
+	document.querySelector("#bytecode")!.textContent = contractAccount.deployedBytecode ?? "—";
 
-	header.innerHTML = `<tr>Address</tr>
-  <tr>deployedBytecode</tr>
-  ${Object.keys(contractAccount.storage ?? []).map(
-		(storageSlot) => `<tr>${storageSlot}</tr>`,
-	)}
-  `;
-
-	info.innerHTML = `<tr>${contractAccount.address}</tr>
-  <tr>${contractAccount.deployedBytecode}</tr>
-  ${Object.values(contractAccount.storage ?? []).map(
-		(storageValue) => `<tr>${storageValue}</tr>`,
-	)}
-  `;
+	// Keep each slot next to its value, even when long hex strings wrap.
+	const storage = document.querySelector("#storage")!;
+	for (const [slot, value] of Object.entries(contractAccount.storage ?? {})) {
+		const row = document.createElement("div");
+		const label = document.createElement("dt");
+		const data = document.createElement("dd");
+		label.textContent = `Slot ${slot}`;
+		data.textContent = String(value);
+		row.append(label, data);
+		storage.append(row);
+	}
+	document.querySelector("#contractInfo")!.removeAttribute("hidden");
 }
 
 /**
@@ -79,54 +77,19 @@ async function updateAccounts(address: Address) {
  * More features are demonstrated in the `counter.spec.ts` file
  */
 async function runApp() {
-	// Initialize the html
-	app.innerHTML = `<div id="status">initializing...</div>
-<div id="blocknumber"></div>
-<div>
-  Address: <span id="address"></span>
-</div>
-<div>
-  Nonce: <span id="nonce"></span>
-</div>
-<div>
-  Balance: <span id="balance"></span>
-</div>
-<h1>SimpleContract contract</h1>
-
-<!-- Contract info -->
-<table border="1" id="contractInfo">
-    <thead>
-        <tr id="contractInfoHeader">
-            <!-- We will fill this in in js -->
-        </tr>
-    </thead>
-    <tbody>
-        <tr id="contractInfoRow">
-            <!-- We will fill this in in js -->
-        </tr>
-    </tbody>
-</table>
-`;
-
-	// Update the status as tevm chugs along
-	const status = app.querySelector("#status")!;
-
-	status.innerHTML = "Initializing memory client...";
-
 	// this isn't necessary to explicitly await readyness as other actions will wait for it implicitly
 	await memoryClient.tevmReady();
 
-	status.innerHTML = "Fetching block number...";
+	status.textContent = "Fetching block number…";
 
 	/**
 	 * Tevm supports most viem Public and Test actions
 	 * All wil lbe supported when 1.0.0 is released
 	 */
 	const blockNumber = await memoryClient.getBlockNumber();
-	document.querySelector("#blocknumber")!.innerHTML =
-		`ForkBlock: ${blockNumber}`;
+	document.querySelector("#blocknumber")!.textContent = String(blockNumber);
 
-	status.innerHTML = "Deploying contract...";
+	status.textContent = "Deploying contract…";
 
 	const initialValue = 420n;
 	/**
@@ -138,14 +101,12 @@ async function runApp() {
 	);
 	if (deployResult.errors) throw deployResult.errors;
 
-	status.innerHTML = `Mining contract deployment tx ${deployResult.txHash} for contract ${deployResult.createdAddress}...`;
+	status.textContent = "Mining deployment transaction…";
 
 	/**
 	 * `tevmMine` mines the next block
 	 */
 	await memoryClient.tevmMine();
-
-	status.innerHTML = `updating ui to reflect newly mined tx ${deployResult.txHash} deploying contract ${deployResult.createdAddress}...`;
 
 	/**
 	 * These TevmContract objects are typesafe ways to use Tevm and Viem api.
@@ -155,7 +116,7 @@ async function runApp() {
 		deployResult.createdAddress as Address,
 	);
 
-	status.innerHTML = "Querying contract with tevmContract...";
+	status.textContent = "Reading the contract value…";
 
 	/**
 	 * Viem methods like `readContract` can be used to interact with tevm.
@@ -172,7 +133,7 @@ async function runApp() {
 	// console log the entire result to become familiar with what all gets returned
 
 	const newValue = 10_000n;
-	status.innerHTML = `Current value ${contractResult.data}. Changing value to ${newValue}`;
+	status.textContent = `Current value ${contractResult.data}. Changing value to ${newValue}`;
 
 	// just like tevmCall we can write with `createTransaction: true`
 	// remember the default `from` address is `prefundedAccounts[0]` when not specified!
@@ -180,10 +141,11 @@ async function runApp() {
 		createTransaction: "on-success",
 		...deployedContract.write.set(newValue),
 	});
+	if (writeResult.errors) throw writeResult.errors;
 
-	status.innerHTML = `Current value ${contractResult.data}. Changing value to ${newValue}. Mining tx ${writeResult.txHash}`;
+	status.textContent = `Mining transaction ${writeResult.txHash}…`;
 
-	const mineResult = await memoryClient.tevmMine();
+	await memoryClient.tevmMine();
 
 	/**
 	 * Demonstrating another viem method `getTransactionReceipt`
@@ -192,17 +154,22 @@ async function runApp() {
 		hash: writeResult.txHash as Hex,
 	});
 	console.log(receipt);
+	if (receipt.status === "reverted") throw new Error("The update reverted.");
 
-	status.innerHTML = `Value changed in block ${mineResult.blockHashes?.join(
-		",",
-	)}. Updating storage in html...`;
+	status.textContent = "Reading updated storage…";
 
 	// now let's refresh the account information to update storage
 	await updateAccounts(deployResult.createdAddress as Address);
-	status.innerHTML = "done";
+	status.setAttribute("data-state", "success");
+	status.textContent = `Value updated from ${contractResult.data} to ${newValue} in block ${receipt.blockNumber}.`;
 }
 
-runApp();
+runApp().catch((error) => {
+	console.error(error);
+	status.setAttribute("data-state", "error");
+	status.textContent = "The simulation could not finish.";
+	document.querySelector("#retry")!.removeAttribute("hidden");
+});
 
 /**
  * See `counter.spec.ts` for more advanced features
