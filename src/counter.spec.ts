@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { createMemoryClient } from "tevm";
 
-import { rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { fsPrecompile } from "./fsPrecompile.js";
 import { join } from "node:path";
 
@@ -10,8 +10,11 @@ import { join } from "node:path";
 // > Typescript: Select Typescript version: Use Workspace Version
 import { WriteHelloWorld } from "../contracts/WriteHelloWorld.s.sol";
 
-test("Call precompile from solidity script", async () => {
-	const filePath = join(__dirname, "test.txt");
+test("Call precompile from solidity script", async ({ onTestFinished }) => {
+	// The calldata gas cost depends on the path length. Keep it independent of the checkout.
+	const dir = mkdtempSync("tevm-");
+	onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+	const filePath = join(dir, "test.txt");
 	const message = "Hello, World!";
 	const client = createMemoryClient({
 		/**
@@ -38,18 +41,18 @@ test("Call precompile from solidity script", async () => {
 			throwOnFail: false,
 		}),
 	).toMatchInlineSnapshot(`
-  {
-    "amountSpent": 176197n,
-    "createdAddresses": Set {},
-    "data": undefined,
-    "executionGasUsed": 2123n,
-    "gas": 29974829n,
-    "logs": [],
-    "rawData": "0x",
-    "selfdestruct": Set {},
-    "totalGasSpent": 25171n,
-  }
-`);
+		{
+		  "amountSpent": 173299n,
+		  "createdAddresses": Set {},
+		  "data": undefined,
+		  "executionGasUsed": 2113n,
+		  "gas": 29975243n,
+		  "logs": [],
+		  "rawData": "0x",
+		  "selfdestruct": Set {},
+		  "totalGasSpent": 24757n,
+		}
+	`);
 
 	// test the solidity script wrote to the filesystem
 	expect(
@@ -62,14 +65,12 @@ test("Call precompile from solidity script", async () => {
 			throwOnFail: false,
 		}),
 	).toMatchInlineSnapshot(`
-  {
-    "amountSpent": 154812n,
-    "data": "Hello, World!",
-    "executionGasUsed": 0n,
-    "rawData": "0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000d48656c6c6f2c20576f726c642100000000000000000000000000000000000000",
-    "totalGasSpent": 22116n,
-  }
-`);
-
-	rmSync(filePath);
+		{
+		  "amountSpent": 151984n,
+		  "data": "Hello, World!",
+		  "executionGasUsed": 0n,
+		  "rawData": "0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000d48656c6c6f2c20576f726c642100000000000000000000000000000000000000",
+		  "totalGasSpent": 21712n,
+		}
+	`);
 });
