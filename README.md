@@ -23,6 +23,10 @@ There are also commits showing the boilerplate needed to run Tevm in the browser
 
 - [src/main.ts](./src/main.ts) demonstrates the most basic tevm features such as modifying accounts deploying and calling contracts and using the viem api.
 - [src/counter.spec.ts](./src/counter.spec.ts) demonstrates more advanced tevm features such as solidity scripting and running javascript in solidity.
+- [src/treeShakableExample.spec.ts](./src/treeShakableExample.spec.ts) uses tree-shakable Tevm and viem actions to write and read a local contract.
+- [src/waterfall.bench.ts](./src/waterfall.bench.ts) compares two sequential reads with a single Solidity script at the same Optimism block.
+
+Run both local examples with `pnpm test run`. The separate benchmark uses the public Optimism RPC and requires internet access. Run it with `pnpm exec vitest bench --run src/waterfall.bench.ts`.
 
 ## Stack blitz
 
