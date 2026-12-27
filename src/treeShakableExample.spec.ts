@@ -51,4 +51,18 @@ it("uses tree-shakable actions on a plain viem client", async () => {
 	expect(receipt.status).toBe("success");
 	const { data } = await tevmContract(client, contract.read.get());
 	expect(data).toBe(42n);
+
+	// A pending write must not change reads of the latest mined state.
+	const next = await tevmContract(client, {
+		...contract.write.set(99n),
+		from: sender,
+		addToMempool: true,
+	});
+	expect(next.errors).toBeUndefined();
+	const beforeMining = await tevmContract(client, contract.read.get());
+	expect(beforeMining.data).toBe(42n);
+
+	await tevmMine(client);
+	const afterMining = await tevmContract(client, contract.read.get());
+	expect(afterMining.data).toBe(99n);
 });
