@@ -1,46 +1,47 @@
-# Tevm Getting Started
+# Tevm quick start
 
-This repo demonstrates the [Tevm Getting Started Guide](https://tevm.sh/getting-started/getting-started/). Every step of the guide is it's own commit.
+Deploy and update `SimpleContract` in your browser using Tevm’s in-memory EVM. The demo reads from the public Optimism RPC, then runs transactions on a local fork.
 
-## Features demonstrated
+## Run the demo
 
-- [Creating an in-memory EVM with `createMemoryClient`](https://github.com/evmts/quick-start/commit/14cc9ae57fdec784f9d779010b91df9b6935055a)
-- [Making requests to the in-memory EVM with viem actions such as `memoryClient.getBlockNumber`](https://github.com/evmts/quick-start/commit/3ce876cb27022befebc22f64562afacc125da078) and [`memoryClient.getTransactionReceipt`](https://github.com/evmts/quick-start/commit/d3371fbec7e3ed5e8da7b6447c0845127a4bb064)
-- [Querying account information with `memoryClient.tevmGetAccount`](https://github.com/evmts/quick-start/commit/6cf495c4ca5bfceeb1c21a0cf31f206458241791)
-- [Modifying account information with `memoryClient.tevmSetAccount`](https://github.com/evmts/quick-start/commit/8079d4afcbb8f6494bab4100bf0d17109f3cf923)
-- [Using the accounts prefunded with `1000 eth`](https://github.com/evmts/quick-start/commit/b00e2c3489c3dc2d38b7d31dc5d4d4fd25c0f622)
-- [Executing the EVM and creating a transaction with `memoryClient.tevmCall`](https://github.com/evmts/quick-start/commit/831ad06fa7c7143a351edda0b02741048bd623d7)
-- [Mining a new block with `memoryClient.tevmMine`](https://github.com/evmts/quick-start/commit/7418a4afc503335804bdc66834f4bda75d21631a)
-- [Deploying a contract with `memoryClient.tevmDeploy`](https://github.com/evmts/quick-start/commit/dbbeb75ec1006d1639169b227858a819b37ffd53)
-- [Calling a contract with `meoryClient.tevmContract`](https://github.com/evmts/quick-start/commit/9ca7d45a3004b5c4f362edab91b245b8955af4ee)
-- [Reducing boilerplate of contract calls in Tevm and Viem with Tevm `Contracts`](https://github.com/evmts/quick-start/commit/aed4d8a4bcdbcda526da159402f138d44f628ad8)
-- [Importing contracts into tests and running them as scripts](https://github.com/evmts/quick-start/commit/de0b4ace7cb192dc86e6d4fe7a36d847b7944853)
-- [Running JavaScript in solidity scripts](https://github.com/evmts/quick-start/commit/2551ecb01eb5a01863b4b9a58592c7ebb256491b)
+Use Node.js 24 and pnpm 12.30.1. From the repository root, run both commands.
 
-There are also commits showing the boilerplate needed to run Tevm in the browser and set up the automatic solidity contract imports.
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
 
-## Main files
+Open the local URL printed by Vite. Once the transaction is mined, the page shows the value changing from `420` to `10000` and displays the updated contract storage. The demo needs internet access. If the public RPC is unavailable, select **Try again** once the connection recovers.
 
-- [src/main.ts](./src/main.ts) demonstrates the most basic tevm features such as modifying accounts deploying and calling contracts and using the viem api.
-- [src/counter.spec.ts](./src/counter.spec.ts) demonstrates more advanced tevm features such as solidity scripting and running javascript in solidity.
+You can also [open the demo in StackBlitz](https://stackblitz.com/~/github.com/evmts/quick-start?file=src/main.ts). If the editor underlines the Solidity import in [src/main.ts](./src/main.ts), open the command palette, choose **TypeScript: Select TypeScript Version**, then **Use Workspace Version**.
+
+## Explore the examples
+
+Run the local tests once with `pnpm test run`.
+
+- [src/main.ts](./src/main.ts) deploys the contract, mines the update and checks the transaction receipt.
+- [src/counting.spec.ts](./src/counting.spec.ts) shows how to queue and mine increments for two independent counters.
+- [src/counter.spec.ts](./src/counter.spec.ts) calls a JavaScript precompile from Solidity to write and read a temporary file.
 - [src/treeShakableExample.spec.ts](./src/treeShakableExample.spec.ts) uses tree-shakable Tevm and viem actions to write and read a local contract.
-- [src/waterfall.bench.ts](./src/waterfall.bench.ts) compares two sequential reads with a single Solidity script at the same Optimism block.
 
-Run both local examples with `pnpm test run`. The separate benchmark uses the public Optimism RPC and requires internet access. Run it with `pnpm exec vitest bench --run src/waterfall.bench.ts`.
+The [waterfall benchmark](./src/waterfall.bench.ts) compares two sequential reads with one Solidity script at the same Optimism block. It uses the public RPC and requires internet access. Run it separately with `pnpm exec vitest bench --run src/waterfall.bench.ts`.
 
-## Stack blitz
+## Follow the original tutorial commits
 
-This repo is available as a stackblitz [here](https://stackblitz.com/~/github.com/evmts/quick-start?file=src/main.ts). You will have to enable the local version of typescript after starting the stakblitz. More information is in a comment at the top of `src/main.ts`.
+Each link opens the change that introduced that step. For current setup instructions, see the [Tevm quickstart](https://www.tevm.sh/start/quickstart/).
 
-## ⭐ [Consider starring on github](https://github.com/evmts/tevm-monorepo)
+1. [Create an in-memory EVM with `createMemoryClient`](https://github.com/evmts/quick-start/commit/14cc9ae57fdec784f9d779010b91df9b6935055a).
+2. Use viem actions to [get the block number](https://github.com/evmts/quick-start/commit/3ce876cb27022befebc22f64562afacc125da078) and [look up a transaction receipt](https://github.com/evmts/quick-start/commit/d3371fbec7e3ed5e8da7b6447c0845127a4bb064).
+3. [Read an account with `memoryClient.tevmGetAccount`](https://github.com/evmts/quick-start/commit/6cf495c4ca5bfceeb1c21a0cf31f206458241791), [update it with `memoryClient.tevmSetAccount`](https://github.com/evmts/quick-start/commit/8079d4afcbb8f6494bab4100bf0d17109f3cf923) and [use prefunded accounts](https://github.com/evmts/quick-start/commit/b00e2c3489c3dc2d38b7d31dc5d4d4fd25c0f622).
+4. [Create a transaction with `memoryClient.tevmCall`](https://github.com/evmts/quick-start/commit/831ad06fa7c7143a351edda0b02741048bd623d7) and [mine a block with `memoryClient.tevmMine`](https://github.com/evmts/quick-start/commit/7418a4afc503335804bdc66834f4bda75d21631a).
+5. [Deploy a contract with `memoryClient.tevmDeploy`](https://github.com/evmts/quick-start/commit/dbbeb75ec1006d1639169b227858a819b37ffd53) and [call it with `memoryClient.tevmContract`](https://github.com/evmts/quick-start/commit/9ca7d45a3004b5c4f362edab91b245b8955af4ee).
+6. [Simplify calls with Tevm contract helpers](https://github.com/evmts/quick-start/commit/aed4d8a4bcdbcda526da159402f138d44f628ad8).
+7. [Import Solidity scripts into tests](https://github.com/evmts/quick-start/commit/de0b4ace7cb192dc86e6d4fe7a36d847b7944853) and [call JavaScript from Solidity](https://github.com/evmts/quick-start/commit/2551ecb01eb5a01863b4b9a58592c7ebb256491b).
 
-## [Join Telegram if you want to discuss tevm](https://t.me/+ANThR9bHDLAwMjUx)
+## Next.js example
 
-## Advanced NEXT.js example
+The [Next.js example](https://github.com/evmts/tevm-examples/tree/main/apps/next) uses a Tevm memory client to inspect contracts and simulate calls on a forked chain. [0xpolarzero](https://github.com/0xpolarzero) built the original simulator. [View the original screenshot](https://github.com/evmts/quick-start/assets/35039927/b7fca77e-9542-42ad-894a-3fe5eb838fed).
 
-For a more advanced example using Tevm and NEXT.js to build a robust transaction simulator app see the [NEXT.js example](https://github.com/evmts/tevm-monorepo/tree/main/examples/next)
+## Community
 
-<img width="1494" alt="image" src="https://github.com/evmts/quick-start/assets/35039927/b7fca77e-9542-42ad-894a-3fe5eb838fed">
-
-
-Shout out to polarzero who originally built this. [See his live version here](https://svvy.sh/)
+[Star Tevm on GitHub](https://github.com/evmts/tevm) or [join the discussion on Telegram](https://t.me/+ANThR9bHDLAwMjUx).
