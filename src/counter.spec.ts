@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { createMemoryClient } from "tevm";
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fsPrecompile } from "./fsPrecompile.js";
 import { join } from "node:path";
 
@@ -23,24 +23,18 @@ test("Call precompile from solidity script", async ({ onTestFinished }) => {
 		customPrecompiles: [fsPrecompile.precompile()],
 	});
 
-	expect(
-		/**
-		 * `tevmScript` runs arbitrary solidity scripts on the memory client
-		 */
-		await client.tevmContract({
-			deployedBytecode: WriteHelloWorld.deployedBytecode,
-			/**
-			 * Tevm scripts when imported with the tevm compiler provide a stramlined dev experience where contract building happens directly via a
-			 * javascript import.
-			 */
-			...WriteHelloWorld.write.hello(
-				fsPrecompile.contract.address,
-				filePath,
-				message,
-			),
-			throwOnFail: false,
-		}),
-	).toMatchInlineSnapshot(`
+	const scriptResult = await client.tevmContract({
+		deployedBytecode: WriteHelloWorld.deployedBytecode,
+		...WriteHelloWorld.write.hello(
+			fsPrecompile.contract.address,
+			filePath,
+			message,
+		),
+		throwOnFail: false,
+	});
+	expect(scriptResult.errors).toBeUndefined();
+	expect(readFileSync(filePath, "utf8")).toBe(message);
+	expect(scriptResult).toMatchInlineSnapshot(`
 		{
 		  "amountSpent": 173299n,
 		  "createdAddresses": Set {},
@@ -73,4 +67,14 @@ test("Call precompile from solidity script", async ({ onTestFinished }) => {
 		  "totalGasSpent": 21712n,
 		}
 	`);
+
+	// Verify that the precompile reads a separate host write, including UTF-8.
+	const replacement = "Goodbye, 世界!\n";
+	writeFileSync(filePath, replacement, "utf8");
+	const reread = await client.tevmContract({
+		...fsPrecompile.contract.read.readFile(filePath),
+		throwOnFail: false,
+	});
+	expect(reread.errors).toBeUndefined();
+	expect(reread.data).toBe(replacement);
 });
