@@ -196,11 +196,11 @@ async function start(scenario: Scenario = {}) {
 
 type App = Awaited<ReturnType<typeof start>>;
 
-function expectFailure(app: App, last: Step) {
+function expectFailure(app: App, last: Step, message = "The simulation could not finish.") {
 	expect(app.calls).toEqual(steps.slice(0, steps.indexOf(last) + 1));
 	expect(app.failures).toHaveLength(1);
 	expect(app.dom.status.attributes.get("data-state")).toBe("error");
-	expect(app.dom.status.textContent).toBe("The simulation could not finish.");
+	expect(app.dom.status.textContent).toBe(message);
 	expect(app.dom.retry.attributes.has("hidden")).toBe(false);
 	expect(app.dom.contractInfo.attributes.has("hidden")).toBe(true);
 	expect(app.network).not.toHaveBeenCalled();
@@ -224,7 +224,7 @@ test("routes the constructor and both contract calls through the created address
 	expect(app.withAddress.mock.calls).toEqual([[target]]);
 	expect(app.client.tevmContract.mock.calls).toEqual([
 		[{ address: target, functionName: "get" }],
-		[{ address: target, functionName: "set", args: [10_000n], createTransaction: "on-success" }],
+		[{ address: target, functionName: "set", args: [10_000n], addToMempool: "on-success" }],
 	]);
 	expect(app.dom.address.textContent).toBe(target);
 });
@@ -361,8 +361,21 @@ test("a fresh page load after a failed simulation starts with a new client and c
 	expect(first.dom.status.attributes.get("data-state")).toBe("error");
 });
 
-test("a rejection at every async boundary stops at precisely that call and preserves the cause", async () => {
-	for (const step of steps) {
+test("offers RPC guidance if readiness or the first block lookup fails", async () => {
+	for (const step of ["ready", "block"] as const) {
+		const app = await start({ reject: step });
+		expectFailure(
+			app,
+			step,
+			"Couldn’t start the Optimism fork. Check your connection and retry when the public RPC is available.",
+		);
+		expect(app.failures[0]).toBe(app.rejection);
+		expect(app.dom.blocknumber.history).toEqual([]);
+	}
+});
+
+test("later rejections preserve the cause without blaming the RPC", async () => {
+	for (const step of steps.slice(steps.indexOf("deploy"))) {
 		const app = await start({ reject: step });
 		expectFailure(app, step);
 		expect(app.failures[0]).toBe(app.rejection);

@@ -23,7 +23,7 @@ async function setup() {
 	const queue = async (instance: ReturnType<typeof Counter.withAddress> = counter) => {
 		const result = await client.tevmContract({
 			...instance.write.increment(),
-			createTransaction: "on-success",
+			addToMempool: "on-success",
 		});
 		expect(result.errors).toBeUndefined();
 		expect(result.txHash).toBeDefined();
