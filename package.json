@@ -4,6 +4,7 @@
   "description": "",
   "type": "module",
   "scripts": {
+    "build": "vite build && node --experimental-vm-modules bench/frontend.mjs",
     "test": "vitest",
     "dev": "npx vite ."
   },
