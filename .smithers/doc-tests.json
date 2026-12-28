@@ -3,6 +3,7 @@
     "src/app.spec.ts",
     "src/counting.spec.ts",
     "src/counter.spec.ts",
+    "src/counterHistory.spec.ts",
     "src/deployment.spec.ts",
     "src/fileSessions.spec.ts",
     "src/treeShakableExample.spec.ts"

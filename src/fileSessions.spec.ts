@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createMemoryClient } from "tevm";
+import { createMemoryClient, defineCall, definePrecompile } from "tevm";
 import { encodeAbiParameters, encodeFunctionData, parseAbi } from "viem";
 import { expect, onTestFinished, test } from "vitest";
 import { WriteHelloWorld } from "../contracts/WriteHelloWorld.s.sol";
@@ -205,4 +205,21 @@ test("a generated sequence of mixed writes agrees with a last-write-per-file mod
 		expect(await read(path)).toBe(text);
 	}
 	for (const [path, value] of expected) expect(readFileSync(path, "utf8")).toBe(value);
+});
+
+test("the Solidity script rejects a filesystem that declines the write", async () => {
+	const rejecting = definePrecompile({
+		contract: fsPrecompile.contract,
+		call: defineCall(fsPrecompile.contract.abi, {
+			writeFile: async () => ({ returnValue: false, executionGasUsed: 0n }),
+			readFile: async () => ({ returnValue: "", executionGasUsed: 0n }),
+		}),
+	});
+	const client = createMemoryClient({ customPrecompiles: [rejecting.precompile()] });
+	const result = await client.tevmContract({
+		deployedBytecode: WriteHelloWorld.deployedBytecode,
+		...WriteHelloWorld.write.hello(rejecting.contract.address, "ignored", "text"),
+		throwOnFail: false,
+	});
+	expect(result.errors?.[0]?.message).toContain("File write failed");
 });

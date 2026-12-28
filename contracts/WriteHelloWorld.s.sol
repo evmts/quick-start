@@ -14,6 +14,6 @@ contract WriteHelloWorld {
     /// @param path Destination file path.
     /// @param data Text to write.
     function hello(Fs fs, string calldata path, string calldata data) public {
-        fs.writeFile(path, data);
+        require(fs.writeFile(path, data), "File write failed");
     }
 }

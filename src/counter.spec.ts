@@ -36,15 +36,15 @@ test("Call precompile from solidity script", async ({ onTestFinished }) => {
 	expect(readFileSync(filePath, "utf8")).toBe(message);
 	expect(scriptResult).toMatchInlineSnapshot(`
 		{
-		  "amountSpent": 173299n,
+		  "amountSpent": 173383n,
 		  "createdAddresses": Set {},
 		  "data": undefined,
-		  "executionGasUsed": 2113n,
-		  "gas": 29975243n,
+		  "executionGasUsed": 2125n,
+		  "gas": 29975231n,
 		  "logs": [],
 		  "rawData": "0x",
 		  "selfdestruct": Set {},
-		  "totalGasSpent": 24757n,
+		  "totalGasSpent": 24769n,
 		}
 	`);
 
@@ -52,7 +52,7 @@ test("Call precompile from solidity script", async ({ onTestFinished }) => {
 	expect(
 		await client.tevmContract({
 			/**
-			 * Tevm scripts when imported with the tevm compiler provide a stramlined dev experience where contract building happens directly via a
+			 * Tevm scripts when imported with the tevm compiler provide a streamlined dev experience where contract building happens directly via a
 			 * javascript import.
 			 */
 			...fsPrecompile.contract.read.readFile(filePath),

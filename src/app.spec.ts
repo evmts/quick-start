@@ -14,12 +14,14 @@ const steps = [
 	"write",
 	"mineUpdate",
 	"receipt",
+	"confirm",
 	"account",
 	"storage",
 ] as const;
 type Step = (typeof steps)[number];
 type Storage = Record<string, string | bigint>;
 type Scenario = {
+	factoryError?: Error;
 	responses?: Partial<Record<Step, unknown>>;
 	reject?: Step;
 	hold?: Step;
@@ -135,6 +137,7 @@ async function start(scenario: Scenario = {}) {
 		write: { txHash },
 		mineUpdate: {},
 		receipt: { status: "success", blockNumber: 83n },
+		confirm: { data: 10_000n },
 		account: { nonce: 1n, balance: 25n },
 		storage: { deployedBytecode: "0x6000", storage: { [slot]: value } },
 		...scenario.responses,
@@ -157,7 +160,7 @@ async function start(scenario: Scenario = {}) {
 		tevmDeploy: vi.fn((_request: unknown) => perform("deploy")),
 		tevmMine: vi.fn(() => perform(calls.includes("mineDeployment") ? "mineUpdate" : "mineDeployment")),
 		tevmContract: vi.fn((request: { functionName: string }) =>
-			perform(request.functionName === "get" ? "read" : "write"),
+			perform(request.functionName === "set" ? "write" : calls.includes("read") ? "confirm" : "read"),
 		),
 		getTransactionReceipt: vi.fn((_request: unknown) => perform("receipt")),
 		tevmGetAccount: vi.fn((request: { returnStorage?: boolean }) =>
@@ -168,7 +171,10 @@ async function start(scenario: Scenario = {}) {
 	const transport = { kind: "offline" };
 	const connect = vi.fn((_options: unknown) => transport);
 	const http = vi.fn((_url: string) => connect);
-	const createMemoryClient = vi.fn((_config: unknown) => client);
+	const createMemoryClient = vi.fn((_config: unknown) => {
+		if (scenario.factoryError) throw scenario.factoryError;
+		return client;
+	});
 	const deploy = vi.fn((initial: bigint) => ({ bytecode: "0x60", args: [initial] }));
 	const withAddress = vi.fn((target: string) => ({
 		read: { get: () => ({ address: target, functionName: "get" }) },
@@ -216,7 +222,7 @@ test("initializes an Optimism fork with the configured transport and no network 
 	expect(app.network).not.toHaveBeenCalled();
 });
 
-test("routes the constructor and both contract calls through the created address", async () => {
+test("routes the constructor and all contract calls through the created address", async () => {
 	const target = "0x" + "94".repeat(20);
 	const app = await start({ responses: { deploy: { createdAddress: target } } });
 	expect(app.deploy.mock.calls).toEqual([[420n]]);
@@ -225,6 +231,7 @@ test("routes the constructor and both contract calls through the created address
 	expect(app.client.tevmContract.mock.calls).toEqual([
 		[{ address: target, functionName: "get" }],
 		[{ address: target, functionName: "set", args: [10_000n], addToMempool: "on-success" }],
+		[{ address: target, functionName: "get" }],
 	]);
 	expect(app.dom.address.textContent).toBe(target);
 });
@@ -380,7 +387,7 @@ test("later rejections preserve the cause without blaming the RPC", async () => 
 		expectFailure(app, step);
 		expect(app.failures[0]).toBe(app.rejection);
 		expect(app.dom.status.history.includes("Reading updated storage…")).toBe(
-			step === "account" || step === "storage",
+			step === "confirm" || step === "account" || step === "storage",
 		);
 	}
 });
@@ -389,7 +396,8 @@ test("large integer fields keep exact decimal precision across all display surfa
 	for (const bits of [0n, 53n, 64n, 128n, 255n]) {
 		const n = (1n << bits) - 1n;
 		const { dom } = await start({ responses: {
-			block: n, account: { nonce: n, balance: n + 1n }, read: { data: n },
+			block: n, confirm: { data: 10_000n },
+		account: { nonce: n, balance: n + 1n }, read: { data: n },
 			receipt: { status: "success", blockNumber: n + 2n },
 		} });
 		expect(dom.blocknumber.textContent).toBe(n.toString());
@@ -413,4 +421,28 @@ test("each generated slot retains its exact label, value and position in an inde
 		expect(rows.map((row) => [row.tag, ...row.children.map((child) => [child.tag, child.textContent])]))
 			.toEqual(Object.entries(storage).map(([key, item]) => ["div", ["dt", "Slot " + key], ["dd", String(item)]]));
 	}
+});
+
+test("synchronous fork setup failures offer the same retry as failed readiness", async () => {
+	const factoryError = new Error("failed to create client");
+	const app = await start({ factoryError });
+	expect(app.calls).toEqual([]);
+	expect(app.failures).toEqual([factoryError]);
+	expect(app.dom.retry.attributes.has("hidden")).toBe(false);
+	expect(app.dom.status.textContent).toContain("Optimism fork");
+});
+
+test.each([
+	["deploy", {}],
+	["deploy", { createdAddress: "0x1234" }],
+	["read", {}],
+	["write", {}],
+	["write", { txHash: "0x1234" }],
+	["receipt", { blockNumber: 83n }],
+	["receipt", { status: "success" }],
+	["confirm", { data: 420n }],
+	["confirm", { errors: [new Error("confirmation failed")] }],
+] as const)("stops at %s for an unusable result %#", async (step, response) => {
+	const app = await start({ responses: { [step]: response } });
+	expectFailure(app, step);
 });

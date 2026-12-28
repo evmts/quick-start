@@ -52,4 +52,6 @@ The [deployment test](src/deployment.spec.ts) runs the demo’s contract on an i
 
 The [browser flow tests](src/app.spec.ts) use a simulated Optimism connection to check the order of deployment, mining, and receipt handling. The [counter tests](src/counting.spec.ts) mine writes in a real in-memory client. The [file session tests](src/fileSessions.spec.ts) exercise the precompile in temporary directories.
 
+The app reads the getter again after mining and reports success only when the value matches the request. The [history tests](src/counterHistory.spec.ts) replay seeded operations and check each address at earlier blocks. The [Lean model](verify/Counter.lean) covers a single write.
+
 Run `pnpm test run --maxWorkers=1` after setup. When changing these tests, update this guide in the same change. [How the check works](https://github.com/smithersai/action/blob/2c1ef951d3fdb397325333f7c3a26429e5a315af/docs/impact.md)

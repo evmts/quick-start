@@ -1,4 +1,4 @@
-import { type Address, type Hex, createMemoryClient, http, prefundedAccounts } from "tevm";
+import { type Address, createMemoryClient, http, prefundedAccounts } from "tevm";
 import { optimism } from "tevm/common";
 import { SimpleContract } from "tevm/contract";
 // In VS Code, select the workspace TypeScript version for Solidity imports.
@@ -11,14 +11,16 @@ console.log("Prefunded accounts", prefundedAccounts);
 const status = document.querySelector("#status")!;
 
 // The fork reads state from the public Optimism RPC. Transactions stay in memory.
-const memoryClient = createMemoryClient({
-	common: optimism,
-	fork: {
-		transport: http("https://mainnet.optimism.io")({}),
-	},
-});
+function createClient() {
+	return createMemoryClient({
+		common: optimism,
+		fork: { transport: http("https://mainnet.optimism.io")({}) },
+	});
+}
 
-async function showAccount(address: Address) {
+type Client = ReturnType<typeof createClient>;
+
+async function showAccount(memoryClient: Client, address: Address) {
 	const account = await memoryClient.tevmGetAccount({
 		address,
 		throwOnFail: false,
@@ -54,8 +56,10 @@ async function showAccount(address: Address) {
 }
 
 async function runApp() {
+	let memoryClient: Client;
 	let blockNumber: bigint;
 	try {
+		memoryClient = createClient();
 		await memoryClient.tevmReady();
 		status.textContent = "Fetching block number…";
 		blockNumber = await memoryClient.getBlockNumber();
@@ -76,6 +80,8 @@ async function runApp() {
 		SimpleContract.deploy(initialValue),
 	);
 	if (deployResult.errors) throw deployResult.errors;
+	const address = deployResult.createdAddress;
+	if (!address || !/^0x[0-9a-f]{40}$/i.test(address)) throw new Error("Missing deployment address.");
 
 	status.textContent = "Mining deployment transaction…";
 
@@ -83,9 +89,7 @@ async function runApp() {
 	await memoryClient.tevmMine();
 
 	// Bind the typed read and write helpers to this deployment.
-	const deployedContract = SimpleContract.withAddress(
-		deployResult.createdAddress as Address,
-	);
+	const deployedContract = SimpleContract.withAddress(address);
 
 	status.textContent = "Reading the contract value…";
 
@@ -93,6 +97,7 @@ async function runApp() {
 		deployedContract.read.get(),
 	);
 	if (contractResult.errors) throw contractResult.errors;
+	if (typeof contractResult.data !== "bigint") throw new Error("Missing initial value.");
 	// Compare the EVM output with the value decoded using the contract ABI.
 	console.log("Raw output", contractResult.rawData);
 	console.log("Decoded value", contractResult.data);
@@ -107,22 +112,28 @@ async function runApp() {
 		...deployedContract.write.set(newValue),
 	});
 	if (writeResult.errors) throw writeResult.errors;
+	const hash = writeResult.txHash;
+	if (!hash || !/^0x[0-9a-f]{64}$/i.test(hash)) throw new Error("Missing update hash.");
 
 	status.textContent = `Mining transaction ${writeResult.txHash}…`;
 
 	await memoryClient.tevmMine();
 
-	const receipt = await memoryClient.getTransactionReceipt({
-		hash: writeResult.txHash as Hex,
-	});
+	const receipt = await memoryClient.getTransactionReceipt({ hash });
 	console.log(receipt);
 	if (receipt.status === "reverted") throw new Error("The update reverted.");
+	if (receipt.status !== "success" || typeof receipt.blockNumber !== "bigint") {
+		throw new Error("Incomplete update receipt.");
+	}
 
 	status.textContent = "Reading updated storage…";
 
-	await showAccount(deployResult.createdAddress as Address);
+	const updated = await memoryClient.tevmContract(deployedContract.read.get());
+	if (updated.errors) throw updated.errors;
+	if (updated.data !== newValue) throw new Error("The mined value differs from the requested update.");
+	await showAccount(memoryClient, address);
 	status.setAttribute("data-state", "success");
-	status.textContent = `Value updated from ${contractResult.data} to ${newValue} in block ${receipt.blockNumber}.`;
+	status.textContent = `Value updated from ${contractResult.data} to ${updated.data} in block ${receipt.blockNumber}.`;
 }
 
 function showError(error: unknown, message: string) {
