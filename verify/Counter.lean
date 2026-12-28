@@ -67,4 +67,39 @@ theorem visible_monotone (s : State) (actions : List Action) :
     apply Nat.le_trans _ (ih (step s a))
     cases a <;> simp [step]
 
+-- Project the batches in src/counterHistory.spec.ts onto a single deployment.
+-- A successful write to a different address leaves this counter unchanged.
+def forAddress (id : Nat) (writes : List Nat) : List Action :=
+  writes.map fun target => if target = id then .enqueue else .readOnly
+
+theorem own_writes (id : Nat) (writes : List Nat) :
+    (forAddress id writes).count .enqueue = writes.count id := by
+  induction writes with
+  | nil => rfl
+  | cons target rest ih =>
+    by_cases h : target = id
+    · subst target
+      simpa [forAddress, List.count_cons] using ih
+    · simp [forAddress, h] at ih ⊢
+      exact ih
+
+def mineBatches (id : Nat) (initial : State) (blocks : List (List Nat)) : State :=
+  blocks.foldl (fun s writes => run s (forAddress id writes ++ [.mine])) initial
+
+-- Every historical read after mining is determined by the prefix of blocks
+-- at that height, including empty blocks and repeated writes within a block.
+theorem history_at_height (id initial : Nat) (blocks : List (List Nat)) :
+    mineBatches id ⟨initial, 0⟩ blocks = ⟨initial + blocks.flatten.count id, 0⟩ := by
+  induction blocks generalizing initial with
+  | nil => simp [mineBatches]
+  | cons writes rest ih =>
+    change mineBatches id (run ⟨initial, 0⟩ (forAddress id writes ++ [.mine])) rest = _
+    rw [mine_once, own_writes, ih]
+    simp [total, List.count_append, Nat.add_assoc]
+
+theorem same_writes_any_batching (id initial : Nat) (left right : List (List Nat))
+    (same : left.flatten.count id = right.flatten.count id) :
+    mineBatches id ⟨initial, 0⟩ left = mineBatches id ⟨initial, 0⟩ right := by
+  rw [history_at_height, history_at_height, same]
+
 end Counter
