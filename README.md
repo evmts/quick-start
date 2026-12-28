@@ -17,7 +17,7 @@ You can also [open the demo in StackBlitz](https://stackblitz.com/~/github.com/e
 
 ## Explore the examples
 
-Run the local tests once with `pnpm test run`.
+Run the local tests once with `pnpm test run`. They include the [check that the frontend size budget rejects a missing counter entry](./bench/frontend.test.mjs).
 
 - [src/main.ts](./src/main.ts) deploys the contract, mines the update and checks the transaction receipt.
 - [src/counting.spec.ts](./src/counting.spec.ts) shows how to queue and mine increments for two independent counters.

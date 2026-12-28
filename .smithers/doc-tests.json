@@ -6,6 +6,7 @@
     "src/counterHistory.spec.ts",
     "src/deployment.spec.ts",
     "src/fileSessions.spec.ts",
-    "src/treeShakableExample.spec.ts"
+    "src/treeShakableExample.spec.ts",
+    "bench/frontend.test.mjs"
   ]
 }

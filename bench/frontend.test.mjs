@@ -3,11 +3,12 @@ import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test } from 'node:test'
+import { execPath } from 'node:process'
+import { onTestFinished, test } from 'vitest'
 
-test('the counter budget requires its built entry even with a valid lazy chunk', (t) => {
+test('the counter budget requires its built entry even with a valid lazy chunk', () => {
 	const dir = mkdtempSync(join(tmpdir(), 'quick-start-budget-'))
-	t.after(() => rmSync(dir, { recursive: true, force: true }))
+	onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
 	const output = join(dir, 'dist')
 	mkdirSync(join(dir, 'bench'))
 	mkdirSync(join(output, 'assets'), { recursive: true })
@@ -17,7 +18,7 @@ test('the counter budget requires its built entry even with a valid lazy chunk',
 	writeFileSync(join(output, 'index.html'), html.replace('/src/main.ts', '/assets/counter.js?v=1'))
 	writeFileSync(join(output, 'assets/lazy.js'), 'export const lazy = true')
 	const run = () =>
-		spawnSync(process.execPath, ['--experimental-vm-modules', 'bench/frontend.mjs'], {
+		spawnSync(execPath, ['--experimental-vm-modules', 'bench/frontend.mjs'], {
 			cwd: dir,
 			encoding: 'utf8',
 		})
