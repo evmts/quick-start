@@ -45,3 +45,9 @@ The [Next.js example](https://github.com/evmts/tevm-examples/tree/main/apps/next
 ## Community
 
 [Star Tevm on GitHub](https://github.com/evmts/tevm) or [join the discussion on Telegram](https://t.me/+ANThR9bHDLAwMjUx).
+
+## Tested behavior
+
+The [browser flow tests](src/app.spec.ts) use a simulated Optimism connection to check the order of deployment, mining, and receipt handling. The [counter tests](src/counting.spec.ts) mine writes in a real in-memory client. The [file session tests](src/fileSessions.spec.ts) exercise the precompile in temporary directories.
+
+Run `pnpm test run --maxWorkers=1` after setup. When changing these tests, update this guide in the same change. [How the check works](https://github.com/smithersai/action/blob/2c1ef951d3fdb397325333f7c3a26429e5a315af/docs/impact.md)
