@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the local URL printed by Vite. Once the transaction is mined, the page shows the value changing from `420` to `10000` and displays the updated contract storage. The demo needs internet access. If the public RPC is unavailable, select **Try again** once the connection recovers.
+Open the local URL printed by Vite. After the transaction succeeds and the storage request completes, the page shows the value changing from `420` to `10000` and displays the updated contract storage. The demo needs internet access. If the public RPC is unavailable, select **Try again** once the connection recovers.
 
 You can also [open the demo in StackBlitz](https://stackblitz.com/~/github.com/evmts/quick-start?file=src/main.ts). If the editor underlines the Solidity import in [src/main.ts](./src/main.ts), open the command palette, choose **TypeScript: Select TypeScript Version**, then **Use Workspace Version**.
 
@@ -47,6 +47,8 @@ The [Next.js example](https://github.com/evmts/tevm-examples/tree/main/apps/next
 [Star Tevm on GitHub](https://github.com/evmts/tevm) or [join the discussion on Telegram](https://t.me/+ANThR9bHDLAwMjUx).
 
 ## Tested behavior
+
+The [deployment test](src/deployment.spec.ts) runs the demo’s contract on an in-memory EVM with the Optimism chain settings. It checks that the value remains `420` while the write is pending, then verifies a successful receipt, a getter result of `10000` and the same value in storage slot zero. This test runs offline.
 
 The [browser flow tests](src/app.spec.ts) use a simulated Optimism connection to check the order of deployment, mining, and receipt handling. The [counter tests](src/counting.spec.ts) mine writes in a real in-memory client. The [file session tests](src/fileSessions.spec.ts) exercise the precompile in temporary directories.
 
