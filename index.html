@@ -13,12 +13,14 @@
         <strong>Tevm</strong>
         <span>Quick start</span>
       </header>
-      <h1>SimpleContract</h1>
+      <h1>Simple<wbr>Contract</h1>
       <p>Deploy and update a contract in your browser on a local fork of Optimism.</p>
 
       <section aria-label="Contract overview">
         <div class="progress">
-          <span id="status" role="status">Initializing memory client…</span>
+          <span id="status" role="status" data-state="loading">
+            <noscript>Enable JavaScript, then reload this page to run the demo.</noscript>
+          </span>
           <a href="" id="retry" hidden>Try again</a>
         </div>
         <dl class="overview">
@@ -50,6 +52,17 @@
         </details>
       </section>
     </main>
+    <script>
+      // The entry module takes over this status before waiting for the fork.
+      const progress = document.querySelector("#status");
+      progress.textContent = "Loading the demo…";
+      document.addEventListener("DOMContentLoaded", () => {
+        if (progress.getAttribute("data-state") !== "loading") return;
+        progress.setAttribute("data-state", "error");
+        progress.textContent = "Couldn’t load the demo. Check your connection and try again.";
+        document.querySelector("#retry").removeAttribute("hidden");
+      });
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

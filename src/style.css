@@ -57,7 +57,7 @@ section {
   --space: clamp(1rem, 4vw, 1.5rem);
 }
 
-h2, .progress, dl, details {
+h2, .progress, dl {
   padding: 1rem var(--space);
 }
 
@@ -90,6 +90,13 @@ h2, .progress {
 
 #status[data-state="error"] {
   color: var(--error);
+}
+
+#retry {
+  padding: 0.625rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  text-underline-offset: 0.15em;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -137,6 +144,7 @@ dd, code {
 }
 
 summary {
+  padding: 1rem var(--space);
   cursor: pointer;
   font-weight: 600;
 }
@@ -144,12 +152,16 @@ summary {
 a:focus-visible, summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
-  border-radius: 0.15rem;
+}
+
+summary:focus-visible {
+  outline-offset: -6px;
+  border-radius: 1rem;
 }
 
 code {
   display: block;
-  margin-top: 1rem;
+  margin: 0 var(--space) 1rem;
   padding: 0.75rem;
   border-radius: 0.5rem;
   background: var(--page);
@@ -162,5 +174,19 @@ code {
 
   .overview > :nth-child(2) {
     grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 22rem) {
+  main {
+    width: 90%;
+  }
+
+  section {
+    --space: 5vw;
+  }
+
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

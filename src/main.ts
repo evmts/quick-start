@@ -9,6 +9,8 @@ console.log("Solidity import", Counter);
 console.log("Prefunded accounts", prefundedAccounts);
 
 const status = document.querySelector("#status")!;
+status.removeAttribute("data-state");
+status.textContent = "Initializing memory client…";
 
 // The fork reads state from the public Optimism RPC. Transactions stay in memory.
 function createClient() {

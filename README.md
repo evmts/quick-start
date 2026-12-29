@@ -11,7 +11,9 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the local URL printed by Vite. After the transaction succeeds and the storage request completes, the page shows the value changing from `420` to `10000` and displays the updated contract storage. The demo needs internet access. If the public RPC is unavailable, select **Try again** once the connection recovers.
+Open the local URL printed by Vite. After the transaction succeeds and the storage request completes, the page shows the value changing from `420` to `10000` and displays the updated contract storage. Select **Deployed bytecode** to inspect the contract.
+
+The demo needs JavaScript and internet access. If the page can’t load the demo, check that Vite is still running. If the Optimism fork can’t start, check your connection to the public RPC. Select **Try again** to reload the page and start a fresh simulation.
 
 You can also [open the demo in StackBlitz](https://stackblitz.com/~/github.com/evmts/quick-start?file=src/main.ts). If the editor underlines the Solidity import in [src/main.ts](./src/main.ts), open the command palette, choose **TypeScript: Select TypeScript Version**, then **Use Workspace Version**.
 
@@ -50,7 +52,7 @@ The [Next.js example](https://github.com/evmts/tevm-examples/tree/main/apps/next
 
 The [deployment test](src/deployment.spec.ts) runs the demo’s contract on an in-memory EVM with the Optimism chain settings. It checks that the value remains `420` while the write is pending, then verifies a successful receipt, a getter result of `10000` and the same value in storage slot zero. This test runs offline.
 
-The [browser flow tests](src/app.spec.ts) use a simulated Optimism connection to check the order of deployment, mining, and receipt handling. The [counter tests](src/counting.spec.ts) mine writes in a real in-memory client. The [file session tests](src/fileSessions.spec.ts) exercise the precompile in temporary directories.
+The [browser flow tests](src/app.spec.ts) check that a missing module offers a retry while a slow fork stays in progress. They use a simulated Optimism connection to check the order of deployment, mining, and receipt handling. The [counter tests](src/counting.spec.ts) mine writes in a real in-memory client. The [file session tests](src/fileSessions.spec.ts) exercise the precompile in temporary directories.
 
 The app reads the getter again after mining and reports success only when the value matches the request. The [history tests](src/counterHistory.spec.ts) replay seeded operations and check each address at earlier blocks. The [Lean model](verify/Counter.lean) proves that every increment counts exactly once, for any sequence of queued writes and mined blocks, and that earlier blocks keep their values.
 

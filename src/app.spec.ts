@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { afterEach, expect, test, vi } from "vitest";
 
 const address = "0x" + "ba".repeat(20);
@@ -54,6 +56,10 @@ class ElementStub {
 		return this.history[this.history.length - 1] ?? "";
 	}
 
+	getAttribute(name: string) {
+		return this.attributes.get(name) ?? null;
+	}
+
 	setAttribute(name: string, value: string) {
 		this.attributes.set(name, value);
 		this.changed(this.tag + ":" + name + "=" + value);
@@ -69,6 +75,36 @@ class ElementStub {
 		this.changed(this.tag + ":append");
 	}
 }
+
+// Run the inline fallback even when the browser can't load main.ts.
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const startupScript = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+
+function loadPage(status: ElementStub, retry: ElementStub) {
+	if (!startupScript) throw new Error("Missing startup script");
+	status.attributes.set("data-state", "loading");
+	retry.attributes.set("hidden", "");
+	const page = new EventTarget();
+	runInNewContext(startupScript, {
+		document: {
+			querySelector: (selector: "#status" | "#retry") => ({ "#status": status, "#retry": retry })[selector],
+			addEventListener: page.addEventListener.bind(page),
+		},
+	});
+	return () => page.dispatchEvent(new Event("DOMContentLoaded"));
+}
+
+test("offers a retry when the entry module never starts", () => {
+	const status = new ElementStub("status", () => {});
+	const retry = new ElementStub("retry", () => {});
+	const loaded = loadPage(status, retry);
+	expect(status.textContent).toBe("Loading the demo…");
+	expect(retry.attributes.has("hidden")).toBe(true);
+	loaded();
+	expect(status.getAttribute("data-state")).toBe("error");
+	expect(status.textContent).toContain("Couldn’t load the demo");
+	expect(retry.attributes.has("hidden")).toBe(false);
+});
 
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -103,7 +139,7 @@ async function start(scenario: Scenario = {}) {
 	const status = node("status");
 	const retry = node("retry");
 	const info = node("contractInfo");
-	retry.attributes.set("hidden", "");
+	const loaded = loadPage(status, retry);
 	info.attributes.set("hidden", "");
 	const dom = {
 		status,
@@ -188,6 +224,7 @@ async function start(scenario: Scenario = {}) {
 	vi.doMock("../contracts/Counter.s.sol", () => ({ Counter: {} }));
 
 	await import("./main.ts");
+	loaded();
 	if (scenario.hold) await entered.promise;
 	else await finished.promise;
 	return {
@@ -250,6 +287,8 @@ test("mines each transaction before consuming its result and requests storage on
 test("progress uses the decoded getter value and final receipt block, not the startup block", async () => {
 	const { dom, failures } = await start({ responses: { read: { data: 19n, rawData: "0x13" } } });
 	expect(dom.status.history).toEqual([
+		"Loading the demo…",
+		"Initializing memory client…",
 		"Fetching block number…",
 		"Deploying contract…",
 		"Mining deployment transaction…",
@@ -265,10 +304,12 @@ test("progress uses the decoded getter value and final receipt block, not the st
 	expect(failures).toEqual([]);
 });
 
-test("waits for readiness before replacing the initial status or reading the block", async () => {
+test("a slow fork stays in initialization without a spurious load error or block lookup", async () => {
 	const app = await start({ hold: "ready" });
 	expect(app.calls).toEqual(["ready"]);
-	expect(app.dom.status.history).toEqual([]);
+	expect(app.dom.status.textContent).toBe("Initializing memory client…");
+	expect(app.dom.status.getAttribute("data-state")).toBeNull();
+	expect(app.dom.retry.attributes.has("hidden")).toBe(true);
 	await app.release();
 	expect(app.calls).toEqual(steps);
 });
