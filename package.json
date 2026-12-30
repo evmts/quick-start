@@ -14,10 +14,8 @@
   "dependencies": {
     "@tevm/test-utils": "1.0.0-next.148",
     "@tevm/ts-plugin": "1.0.0-next.148",
-    "ethers": "^6.17.0",
     "tevm": "1.0.0-next.149",
-    "viem": "2.46.0",
-    "wagmi": "^3.7.12"
+    "viem": "2.46.0"
   },
   "devDependencies": {
     "@openzeppelin/contracts": "^5.6.1",
